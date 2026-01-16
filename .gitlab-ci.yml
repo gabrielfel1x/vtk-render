@@ -1,0 +1,131 @@
+include:
+    # Metadata for jobs
+    - local: .gitlab/rules.yml
+
+stages:
+    - build
+    - combine
+    - test
+    - publish
+
+.emscripten_base:
+    image: "almalinux:9"
+    tags:
+        - docker
+        - linux-x86_64
+        - privileged
+        - vtk
+
+.emscripten_build:
+    extends:
+        - .emscripten_base
+        - .run_manually
+    stage: build
+    variables:
+        GIT_CLONE_PATH: $CI_BUILDS_DIR/gitlab-kitware-sciviz-ci
+        JOB_POOL_LINK_SIZE: "1"
+    needs: []
+    artifacts:
+        expire_in: 1d
+        when: always
+        paths:
+            - ./.gitlab/ci/docker/build.log
+            - ./.gitlab/ci/docker/*.version
+            - ./.gitlab/ci/docker/*.commit
+            - ./.gitlab/ci/docker/vtk-wasm-sdk-emscripten*.tar
+    script:
+        # Install dependencies
+        - dnf install -y git-core podman-docker crun
+        - ./.gitlab/ci/docker/build.sh
+
+.emscripten_combine:
+    extends:
+        - .emscripten_base
+        - .run_automatically
+    stage: combine
+    variables:
+        GIT_CLONE_PATH: $CI_BUILDS_DIR/gitlab-kitware-sciviz-ci
+    needs: []
+    artifacts:
+        expire_in: 1d
+        when: always
+        paths:
+            - ./.gitlab/ci/docker/combine.log
+            - ./.gitlab/ci/docker/vtk-wasm-sdk-emscripten.tar
+            - ./.gitlab/ci/docker/TAG
+    script:
+        # Install dependencies
+        - dnf install -y git-core podman-docker crun
+        - ./.gitlab/ci/docker/combine.sh
+
+.emscripten_test:
+    extends:
+        - .emscripten_base
+        - .run_automatically
+    stage: test
+    artifacts:
+        expire_in: 1d
+        when: always
+        paths:
+            - ./.gitlab/ci/docker/tests/basic/out
+            - ./.gitlab/ci/docker/vtk-wasm-sdk-emscripten.tar
+            - ./.gitlab/ci/docker/TAG
+    script:
+        # Install dependencies
+        - dnf install -y git-core podman-docker crun
+        - ./.gitlab/ci/docker/test.sh
+
+.emscripten_publish:
+    environment:
+        name: docker-push
+    extends:
+        - .emscripten_base
+        - .merged_only
+    stage: publish
+    script:
+        # Install dependencies
+        - dnf install -y git-core podman-docker crun
+        - ./.gitlab/ci/docker/push.sh
+
+vtk-wasm-sdk-emscripten-wasm32:build:
+    extends:
+        - .emscripten_build
+    variables:
+        VTK_BUILD_ARCHITECTURE: wasm32
+
+vtk-wasm-sdk-emscripten-wasm32-threads:build:
+    extends:
+        - .emscripten_build
+    variables:
+        VTK_BUILD_ARCHITECTURE: wasm32-threads
+
+vtk-wasm-sdk-emscripten-wasm64:build:
+    extends:
+        - .emscripten_build
+    variables:
+        VTK_BUILD_ARCHITECTURE: wasm64
+
+vtk-wasm-sdk-emscripten-wasm64-threads:build:
+    extends:
+        - .emscripten_build
+    variables:
+        VTK_BUILD_ARCHITECTURE: wasm64-threads
+
+vtk-wasm-sdk-emscripten:combine:
+    extends:
+        - .emscripten_combine
+    needs:
+        - "vtk-wasm-sdk-emscripten-wasm32:build"
+        - "vtk-wasm-sdk-emscripten-wasm32-threads:build"
+        - "vtk-wasm-sdk-emscripten-wasm64:build"
+        - "vtk-wasm-sdk-emscripten-wasm64-threads:build"
+
+vtk-wasm-sdk-emscripten:test:
+    extends:
+        - .emscripten_test
+    needs: ["vtk-wasm-sdk-emscripten:combine"]
+
+vtk-wasm-sdk-emscripten:publish:
+    extends:
+        - .emscripten_publish
+    needs: ["vtk-wasm-sdk-emscripten:test"]

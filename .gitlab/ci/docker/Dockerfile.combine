@@ -1,0 +1,32 @@
+FROM kitware/vtk-wasm-sdk:wasm32 AS wasm32
+FROM kitware/vtk-wasm-sdk:wasm32-threads AS wasm32-threads
+FROM kitware/vtk-wasm-sdk:wasm64 AS wasm64
+FROM kitware/vtk-wasm-sdk:wasm64-threads AS wasm64-threads
+FROM docker.io/emscripten/emsdk:4.0.20
+LABEL maintainer="Jaswant Panchumarti jaswant.panchumarti@kitware.com"
+
+ARG BUILD_DATE
+ARG IMAGE_NAME=kitware/vtk-wasm-sdk
+ARG SOURCE_URL="https://gitlab.kitware.com/vtk/vtk.git"
+ARG VENDOR="Kitware Inc."
+
+# Install build tools in /opt/
+COPY --from=wasm32 /opt /opt/
+COPY --from=wasm32 /VTK-install/Release /VTK-install/Release/wasm32/
+COPY --from=wasm32-threads /VTK-install/Release /VTK-install/Release/wasm32-threads/
+COPY --from=wasm64 /VTK-install/Release /VTK-install/Release/wasm64/
+COPY --from=wasm64-threads /VTK-install/Release /VTK-install/Release/wasm64-threads/
+
+ENV PATH="/opt/cmake/bin:/opt/node/bin:/opt:$PATH"
+ENV NODE_DIR="/opt/node"
+
+WORKDIR /work
+
+LABEL org.opencontainers.image.created=${BUILD_DATE} \
+  org.opencontainers.image.authors="Jaswant Panchumarti jaswant.panchumarti@kitware.com" \
+  org.opencontainers.image.title=${IMAGE_NAME} \
+  org.opencontainers.image.description="This image helps build WebAssembly applications based on VTK C++ with Emscripten toolchain." \
+  org.opencontainers.image.documentation="https://gitlab.kitware.com/vtk/vtk-wasm-sdk/README.md" \
+  org.opencontainers.image.url="https://gitlab.kitware.com/vtk/vtk-wasm-sdk" \
+  org.opencontainers.image.source=${SOURCE_URL} \
+  org.opencontainers.image.vendor=${VENDOR}

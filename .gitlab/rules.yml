@@ -1,0 +1,25 @@
+# Rules for where jobs can run
+
+.run_manually:
+    rules:
+        - if: '$CI_MERGE_REQUEST_ID'
+          when: manual
+        - if: '$CI_PROJECT_PATH == "vtk/vtk-wasm-sdk" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+          when: on_success
+        - when: never
+
+.run_automatically:
+    rules:
+        - if: '$CI_MERGE_REQUEST_ID'
+          when: on_success
+        - if: '$CI_PROJECT_PATH == "vtk/vtk-wasm-sdk" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+          when: on_success
+        - when: never
+
+.merged_only:
+    rules:
+        - if: '$CI_MERGE_REQUEST_ID'
+          when: never
+        - if: '$CI_PROJECT_PATH == "vtk/vtk-wasm-sdk" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+          when: on_success
+        - when: never

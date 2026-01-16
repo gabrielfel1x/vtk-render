@@ -1,0 +1,18 @@
+# Build directories
+build/
+*/build/
+
+# Large PLY files (exceeds GitHub 100MB limit)
+nuvem_de_pontos.ply
+ReadPLY/nuvem_de_pontos.ply
+
+# Original ignores
+.gitlab/ci/docker/.vtk
+.gitlab/ci/docker/build.log
+.gitlab/ci/docker/combine.log
+.gitlab/ci/docker/TAG
+.gitlab/ci/docker/*.version
+.gitlab/ci/docker/*.commit
+.gitlab/ci/docker/*.tar
+.gitlab/ci/docker/tests/basic/node*
+.gitlab/ci/docker/tests/basic/out

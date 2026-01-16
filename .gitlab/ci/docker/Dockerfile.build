@@ -1,0 +1,47 @@
+FROM docker.io/emscripten/emsdk:4.0.20
+LABEL maintainer="Jaswant Panchumarti jaswant.panchumarti@kitware.com"
+
+ARG SCCACHE_REDIS
+ARG CMAKE_CONFIGURATION
+ARG ENABLE_64_BIT=OFF
+ARG ENABLE_SERIALIZATION=OFF
+ARG ENABLE_THREADS=OFF
+ARG JOB_POOL_LINK_SIZE=1
+
+WORKDIR /VTK-src
+
+# Install dependencies
+RUN .gitlab/ci/cmake.sh latest && \
+  .gitlab/ci/ninja.sh && \
+  cp -r ".gitlab/cmake" "/opt/" && \
+  cp ".gitlab/ninja" "/opt" && \
+  [ ! -d ".gitlab/node" ] || rm -rf ".gitlab/node" && \
+  cmake -P ".gitlab/ci/download_node.cmake" && \
+  cp -r ".gitlab/node" "/opt/"
+
+ENV PATH="/opt/cmake/bin:/opt/node/bin:/opt:$PATH"
+ENV NODE_DIR="/opt/node"
+
+# Build VTK
+RUN cmake --version && ninja --version && emcc --version && node --version && \
+  export SCCACHE_MOUNTPOINT="$PWD/.gitlab/sccache" && \
+  $SCCACHE_MOUNTPOINT --start-server && \
+  emcmake cmake -DCMAKE_CROSSCOMPILING_EMULATOR="/opt/node/bin/node" \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_C_COMPILER_LAUNCHER="$SCCACHE_MOUNTPOINT" \
+    -DCMAKE_CXX_COMPILER_LAUNCHER="$SCCACHE_MOUNTPOINT" \
+    -S "$PWD" -B "$PWD/build" -G "Ninja" \
+    -DVTK_WEBASSEMBLY_64_BIT=${ENABLE_64_BIT} \
+    -DVTK_WEBASSEMBLY_THREADS=${ENABLE_THREADS} \
+    -DBUILD_SHARED_LIBS=OFF \
+    -DVTK_ENABLE_WEBGPU=ON \
+    -DVTK_WEBASSEMBLY_JOB_POOL_LINK_SIZE=${JOB_POOL_LINK_SIZE} \
+    -DVTK_WRAP_SERIALIZATION=${ENABLE_SERIALIZATION} \
+    -DVTK_VERSIONED_INSTALL=OFF && \
+  embuilder --verbose build emdawnwebgpu && \
+  embuilder --verbose --wasm64 build emdawnwebgpu && \
+  cmake --build "$PWD/build" && \
+  cmake --install "$PWD/build" --prefix /VTK-install/Release && \
+  $SCCACHE_MOUNTPOINT --show-stats
+
+WORKDIR /work
