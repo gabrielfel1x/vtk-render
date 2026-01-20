@@ -26,12 +26,16 @@ vtk_module_autoinit(
   MODULES ${VTK_LIBRARIES}
 )
 
-# Emscripten: embutir o arquivo PLY e configurar memória
+# Emscripten: configurar embind, memória 64bits e exportar funções
 if(EMSCRIPTEN)
   target_link_options(ReadPLY PRIVATE
-    "--preload-file" "${CMAKE_SOURCE_DIR}/nuvem_de_pontos.ply@nuvem_de_pontos.ply"
+    "-lembind"
     "-sALLOW_MEMORY_GROWTH=1"
+    "-sMEMORY64=1"
+    "-sWASM_BIGINT=1"
     "-sINITIAL_MEMORY=256MB"
     "-sMAXIMUM_MEMORY=4GB"
+    "-sEXPORTED_RUNTIME_METHODS=['callMain','FS']"
+    "-sFORCE_FILESYSTEM=1"
   )
 endif()

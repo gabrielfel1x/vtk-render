@@ -39,6 +39,7 @@ target_link_libraries(Cone PRIVATE ${VTK_LIBRARIES})
 
 set(emscripten_optimizations)
 set(emscripten_debug_options)
+set(emscripten_link_options)
 
 # Set a default build type if none was specified
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
@@ -93,6 +94,10 @@ else ()
   message (FATAL_ERROR "Unrecognized value for cone_wasm_debuginfo=${cone_wasm_debuginfo}")
 endif ()
 
+# -----------------------------------------------------------------------------
+# Emscripten options (EMBIND)
+# -----------------------------------------------------------------------------
+
 target_compile_options(Cone
   PRIVATE
     ${emscripten_compile_options}
@@ -100,6 +105,10 @@ target_compile_options(Cone
     ${emscripten_debug_options})
 target_link_options(Cone
   PRIVATE
+    "-lembind"
+    "-sALLOW_MEMORY_GROWTH=1"
+    "-sMEMORY64=1"
+    "-sWASM_BIGINT=1"
     ${emscripten_link_options}
     ${emscripten_optimizations}
     ${emscripten_debug_options})

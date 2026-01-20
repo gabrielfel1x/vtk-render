@@ -3,11 +3,302 @@
 
 <head>
   <meta charset="utf-8" />
-  <title>ReadPLY - VTK WebAssembly</title>
+  <title>ReadPLY - VTK WebAssembly (Embind)</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      font-family: Arial, sans-serif;
+    }
+
+    canvas {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .controls {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      z-index: 100;
+      background: rgba(0, 0, 0, 0.8);
+      padding: 15px;
+      border-radius: 8px;
+      color: white;
+      min-width: 280px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    h3 {
+      margin: 0 0 15px 0;
+      font-size: 14px;
+      border-bottom: 1px solid #555;
+      padding-bottom: 8px;
+    }
+
+    .control-group {
+      margin-bottom: 15px;
+    }
+
+    .control-group label {
+      display: block;
+      margin-bottom: 5px;
+      font-size: 12px;
+    }
+
+    .control-group input[type="range"] {
+      width: 100%;
+    }
+
+    .control-group input[type="file"] {
+      width: 100%;
+      margin-bottom: 5px;
+    }
+
+    .control-group input[type="color"] {
+      width: 100%;
+      height: 30px;
+      border: none;
+      cursor: pointer;
+    }
+
+    .control-group span {
+      font-size: 11px;
+      color: #aaa;
+    }
+
+    .method-tag {
+      font-size: 9px;
+      padding: 2px 5px;
+      border-radius: 3px;
+      margin-left: 5px;
+    }
+
+    .embind {
+      background: #27ae60;
+    }
+
+    .section-title {
+      font-size: 11px;
+      color: #888;
+      margin-top: 20px;
+      margin-bottom: 10px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    #status {
+      font-size: 12px;
+      color: #f39c12;
+      margin-top: 5px;
+    }
+
+    .info-box {
+      background: rgba(39, 174, 96, 0.2);
+      border: 1px solid #27ae60;
+      padding: 10px;
+      border-radius: 5px;
+      font-size: 11px;
+      margin-top: 10px;
+    }
+
+    button {
+      background: #27ae60;
+      color: white;
+      border: none;
+      padding: 8px 15px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 12px;
+      margin-top: 5px;
+      width: 100%;
+    }
+
+    button:hover {
+      background: #2ecc71;
+    }
+  </style>
 </head>
 
 <body>
-  <canvas id="canvas" tabindex="-1" onclick="canvas.focus()" style="position: absolute; left: 0; top: 0;"></canvas>
+  <div class="controls">
+    <h3>ReadPLY (Embind)</h3>
+
+    <!-- Upload Section -->
+    <div class="control-group">
+      <label>Carregar arquivo PLY</label>
+      <input type="file" id="plyFile" accept=".ply" />
+      <div id="status">Aguardando inicialização...</div>
+    </div>
+
+    <div class="section-title">Visualização</div>
+
+    <div class="control-group">
+      <label>
+        Point Size: <span id="pointsize-value">0.01</span>
+        <span class="method-tag embind">EMBIND</span>
+      </label>
+      <input
+        type="range"
+        id="pointsize-slider"
+        min="0.001"
+        max="0.5"
+        value="0.01"
+        step="0.001"
+        oninput="updatePointSize(this.value)"
+      />
+      <span>Module.setPointSize() → ScaleFactor</span>
+    </div>
+
+    <div class="control-group">
+      <label>
+        Opacity: <span id="opacity-value">1.0</span>
+        <span class="method-tag embind">EMBIND</span>
+      </label>
+      <input
+        type="range"
+        id="opacity-slider"
+        min="0.0"
+        max="1.0"
+        value="1.0"
+        step="0.05"
+        oninput="updateOpacity(this.value)"
+      />
+      <span>Module.setOpacity()</span>
+    </div>
+
+    <div class="section-title">Cores</div>
+
+    <div class="control-group">
+      <label>
+        Cor de Fundo
+        <span class="method-tag embind">EMBIND</span>
+      </label>
+      <input
+        type="color"
+        id="bg-color-picker"
+        value="#2e8b57"
+        oninput="updateBackgroundColor(this.value)"
+      />
+      <span>Module.setBackgroundColor()</span>
+    </div>
+
+    <div class="control-group">
+      <label>
+        Cor do Modelo
+        <span class="method-tag embind">EMBIND</span>
+      </label>
+      <input
+        type="color"
+        id="model-color-picker"
+        value="#a9a9a9"
+        oninput="updateModelColor(this.value)"
+      />
+      <span>Module.setModelColor()</span>
+    </div>
+
+    <div class="section-title">Ações</div>
+
+    <div class="control-group">
+      <button onclick="resetCamera()">Reset Camera</button>
+      <span>Module.resetCamera()</span>
+    </div>
+
+    <div class="control-group">
+      <button onclick="showModelInfo()">Get Model Info</button>
+      <span>Module.getModelInfo() - retorna std::string</span>
+      <div class="info-box" id="model-info-box" style="display: none;">
+        <strong>Model Info:</strong>
+        <div id="model-info-text"></div>
+      </div>
+    </div>
+  </div>
+
+  <canvas id="canvas" tabindex="-1" onclick="canvas.focus()"></canvas>
+
+  <script type="text/javascript">
+    var Module = {
+      canvas: (function() { return document.getElementById('canvas'); })(),
+      noInitialRun: true,
+      onRuntimeInitialized: function() {
+        document.getElementById('status').textContent = 'selecione um ply';
+        document.getElementById('status').style.color = '#27ae60';
+      }
+    };
+
+    document.getElementById('plyFile').addEventListener('change', function(e) {
+      var file = e.target.files[0];
+      if (!file) return;
+
+      document.getElementById('status').textContent = 'Carregando ' + file.name + '...';
+      document.getElementById('status').style.color = '#f39c12';
+
+      var reader = new FileReader();
+      reader.onload = function(event) {
+        var data = new Uint8Array(event.target.result);
+        FS.writeFile('input.ply', data);
+        document.getElementById('status').textContent = 'Renderizando...';
+        Module.callMain([]);
+        document.getElementById('status').textContent = file.name + ' carregado!';
+        document.getElementById('status').style.color = '#27ae60';
+      };
+      reader.readAsArrayBuffer(file);
+    });
+
+
+    function updatePointSize(value) {
+      document.getElementById('pointsize-value').textContent = parseFloat(value).toFixed(3);
+      if (typeof Module !== 'undefined' && Module.setPointSize) {
+        Module.setPointSize(parseFloat(value));
+      }
+    }
+
+
+    function updateOpacity(value) {
+      document.getElementById('opacity-value').textContent = parseFloat(value).toFixed(2);
+      if (typeof Module !== 'undefined' && Module.setOpacity) {
+        Module.setOpacity(parseFloat(value));
+      }
+    }
+
+    function updateBackgroundColor(hexColor) {
+      const r = parseInt(hexColor.substr(1, 2), 16) / 255;
+      const g = parseInt(hexColor.substr(3, 2), 16) / 255;
+      const b = parseInt(hexColor.substr(5, 2), 16) / 255;
+      if (typeof Module !== 'undefined' && Module.setBackgroundColor) {
+        Module.setBackgroundColor(r, g, b);
+      }
+    }
+
+    function updateModelColor(hexColor) {
+      const r = parseInt(hexColor.substr(1, 2), 16) / 255;
+      const g = parseInt(hexColor.substr(3, 2), 16) / 255;
+      const b = parseInt(hexColor.substr(5, 2), 16) / 255;
+      if (typeof Module !== 'undefined' && Module.setModelColor) {
+        Module.setModelColor(r, g, b);
+      }
+    }
+
+    function resetCamera() {
+      if (typeof Module !== 'undefined' && Module.resetCamera) {
+        Module.resetCamera();
+      }
+    }
+
+    function showModelInfo() {
+      if (typeof Module !== 'undefined' && Module.getModelInfo) {
+        const info = Module.getModelInfo();
+        document.getElementById('model-info-text').textContent = info;
+        document.getElementById('model-info-box').style.display = 'block';
+      }
+    }
+  </script>
+
   <script type="text/javascript" src="ReadPLY.js"></script>
 </body>
 

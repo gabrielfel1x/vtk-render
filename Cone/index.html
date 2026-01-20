@@ -3,11 +3,346 @@
 
 <head>
   <meta charset="utf-8" />
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      font-family: Arial, sans-serif;
+    }
+
+    canvas {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .controls {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      z-index: 10;
+      background: rgba(0, 0, 0, 0.7);
+      padding: 15px;
+      border-radius: 8px;
+      color: white;
+      min-width: 250px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .control-group {
+      margin-bottom: 15px;
+    }
+
+    .control-group label {
+      display: block;
+      margin-bottom: 5px;
+      font-size: 12px;
+    }
+
+    .control-group input[type="range"] {
+      width: 100%;
+    }
+
+    .control-group input[type="color"] {
+      width: 100%;
+      height: 30px;
+      border: none;
+      cursor: pointer;
+    }
+
+    .control-group span {
+      font-size: 11px;
+      color: #aaa;
+    }
+
+    h3 {
+      margin: 0 0 15px 0;
+      font-size: 14px;
+      border-bottom: 1px solid #555;
+      padding-bottom: 8px;
+    }
+
+    .method-tag {
+      font-size: 9px;
+      padding: 2px 5px;
+      border-radius: 3px;
+      margin-left: 5px;
+    }
+
+    .embind {
+      background: #27ae60;
+    }
+
+    .info-box {
+      background: rgba(39, 174, 96, 0.2);
+      border: 1px solid #27ae60;
+      padding: 10px;
+      border-radius: 5px;
+      font-size: 11px;
+      margin-top: 10px;
+    }
+
+    .info-box pre {
+      margin: 5px 0 0 0;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+
+    button {
+      background: #27ae60;
+      color: white;
+      border: none;
+      padding: 8px 15px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 12px;
+      margin-top: 5px;
+    }
+
+    button:hover {
+      background: #2ecc71;
+    }
+
+    .section-title {
+      font-size: 11px;
+      color: #888;
+      margin-top: 20px;
+      margin-bottom: 10px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+  </style>
 </head>
 
 <body>
-  <canvas id="canvas" tabindex="-1" onclick="canvas.focus()" style="position: absolute; left: 0; top: 0;"></canvas>
-  <script type="text/javascript" src="Cone.js"></script>
+  <div class="controls">
+    <h3>Cone Controls (Embind)</h3>
+
+    <div class="section-title">Propriedades Básicas</div>
+
+    <div class="control-group">
+      <label>
+        Resolution: <span id="resolution-value">8</span>
+        <span class="method-tag embind">EMBIND</span>
+      </label>
+      <input
+        type="range"
+        id="resolution-slider"
+        min="3"
+        max="64"
+        value="8"
+        oninput="updateResolution(this.value)"
+      />
+      <span>Module.setConeResolution()</span>
+    </div>
+
+    <div class="control-group">
+      <label>
+        Height: <span id="height-value">1.0</span>
+        <span class="method-tag embind">EMBIND</span>
+      </label>
+      <input
+        type="range"
+        id="height-slider"
+        min="0.5"
+        max="3.0"
+        value="1.0"
+        step="0.1"
+        oninput="updateHeight(this.value)"
+      />
+      <span>Module.setConeHeight()</span>
+    </div>
+
+    <div class="control-group">
+      <label>
+        Radius: <span id="radius-value">0.5</span>
+        <span class="method-tag embind">EMBIND</span>
+      </label>
+      <input
+        type="range"
+        id="radius-slider"
+        min="0.1"
+        max="2.0"
+        value="0.5"
+        step="0.1"
+        oninput="updateRadius(this.value)"
+      />
+      <span>Module.setConeRadius()</span>
+    </div>
+
+    <div class="section-title">Posição do Cone</div>
+
+    <div class="control-group">
+      <label>
+        Center X: <span id="center-x-value">0.0</span>
+        <span class="method-tag embind">EMBIND</span>
+      </label>
+      <input
+        type="range"
+        id="center-x-slider"
+        min="-2.0"
+        max="2.0"
+        value="0.0"
+        step="0.1"
+        oninput="updateCenterX(this.value)"
+      />
+    </div>
+
+    <div class="control-group">
+      <label>
+        Center Y: <span id="center-y-value">0.0</span>
+        <span class="method-tag embind">EMBIND</span>
+      </label>
+      <input
+        type="range"
+        id="center-y-slider"
+        min="-2.0"
+        max="2.0"
+        value="0.0"
+        step="0.1"
+        oninput="updateCenterY(this.value)"
+      />
+    </div>
+
+    <div class="control-group">
+      <label>
+        Center Z: <span id="center-z-value">0.0</span>
+        <span class="method-tag embind">EMBIND</span>
+      </label>
+      <input
+        type="range"
+        id="center-z-slider"
+        min="-2.0"
+        max="2.0"
+        value="0.0"
+        step="0.1"
+        oninput="updateCenterZ(this.value)"
+      />
+    </div>
+
+    <div class="section-title">Cor de Fundo</div>
+
+    <div class="control-group">
+      <label>
+        Background Color
+        <span class="method-tag embind">EMBIND</span>
+      </label>
+      <input
+        type="color"
+        id="bg-color-picker"
+        value="#334d66"
+        oninput="updateBackgroundColor(this.value)"
+      />
+      <span>Module.setBackgroundColor()</span>
+    </div>
+
+    <div class="section-title">Informações (std::string)</div>
+
+    <div class="control-group">
+      <button onclick="showConeInfo()">Get Cone Info</button>
+      <span>Module.getConeInfo() - retorna std::string</span>
+      <div class="info-box" id="cone-info-box" style="display: none;">
+        <strong>Cone Info:</strong>
+        <pre id="cone-info-text"></pre>
+      </div>
+    </div>
+
+    <div class="control-group">
+      <button onclick="showConeCenter()">Get Cone Center</button>
+      <span>Module.getConeCenter() - retorna std::array</span>
+      <div class="info-box" id="cone-center-box" style="display: none;">
+        <strong>Cone Center:</strong>
+        <pre id="cone-center-text"></pre>
+      </div>
+    </div>
+  </div>
+
+  <canvas id="canvas" tabindex="-1" onclick="canvas.focus()"></canvas>
+
+  <script type="text/javascript">
+
+  let centerX = 0.0, centerY = 0.0, centerZ = 0.0;
+
+    function updateResolution(value) {
+      document.getElementById('resolution-value').textContent = value;
+      if (typeof Module !== 'undefined' && Module.setConeResolution) {
+        Module.setConeResolution(parseInt(value));
+      }
+    }
+
+    function updateHeight(value) {
+      document.getElementById('height-value').textContent = parseFloat(value).toFixed(1);
+      if (typeof Module !== 'undefined' && Module.setConeHeight) {
+        Module.setConeHeight(parseFloat(value));
+      }
+    }
+
+    function updateRadius(value) {
+      document.getElementById('radius-value').textContent = parseFloat(value).toFixed(1);
+      if (typeof Module !== 'undefined' && Module.setConeRadius) {
+        Module.setConeRadius(parseFloat(value));
+      }
+    }
+
+    function updateCenterX(value) {
+      centerX = parseFloat(value);
+      document.getElementById('center-x-value').textContent = centerX.toFixed(1);
+      if (typeof Module !== 'undefined' && Module.setConeCenter) {
+        Module.setConeCenter(centerX, centerY, centerZ);
+      }
+    }
+
+    function updateCenterY(value) {
+      centerY = parseFloat(value);
+      document.getElementById('center-y-value').textContent = centerY.toFixed(1);
+      if (typeof Module !== 'undefined' && Module.setConeCenter) {
+        Module.setConeCenter(centerX, centerY, centerZ);
+      }
+    }
+
+    function updateCenterZ(value) {
+      centerZ = parseFloat(value);
+      document.getElementById('center-z-value').textContent = centerZ.toFixed(1);
+      if (typeof Module !== 'undefined' && Module.setConeCenter) {
+        Module.setConeCenter(centerX, centerY, centerZ);
+      }
+    }
+
+    function updateBackgroundColor(hexColor) {
+      // Converte hex para RGB normalizado (0-1)
+      const r = parseInt(hexColor.substr(1, 2), 16) / 255;
+      const g = parseInt(hexColor.substr(3, 2), 16) / 255;
+      const b = parseInt(hexColor.substr(5, 2), 16) / 255;
+
+      if (typeof Module !== 'undefined' && Module.setBackgroundColor) {
+        Module.setBackgroundColor(r, g, b);
+      }
+    }
+
+    function showConeInfo() {
+      if (typeof Module !== 'undefined' && Module.getConeInfo) {
+        const info = Module.getConeInfo();
+        document.getElementById('cone-info-text').textContent = info;
+        document.getElementById('cone-info-box').style.display = 'block';
+      }
+    }
+
+    function showConeCenter() {
+      if (typeof Module !== 'undefined' && Module.getConeCenter) {
+        const center = Module.getConeCenter();
+        // std::array é convertido para array JS pelo embind
+        const text = `X: ${center[0].toFixed(3)}\nY: ${center[1].toFixed(3)}\nZ: ${center[2].toFixed(3)}`;
+        document.getElementById('cone-center-text').textContent = text;
+        document.getElementById('cone-center-box').style.display = 'block';
+      }
+    }
+  </script>
+
+  <script type="text/javascript" src="./Cone.js"></script>
 </body>
 
 </html>
