@@ -217,6 +217,40 @@
         <div id="model-info-text"></div>
       </div>
     </div>
+
+    <div class="section-title">Testes Embind (std::)</div>
+
+    <div class="control-group">
+      <button onclick="testGetBackgroundColor()">getBackgroundColor()</button>
+      <span>Retorna std::vector&lt;double&gt;</span>
+      <div class="info-box" id="bg-color-box" style="display: none;">
+        <div id="bg-color-text"></div>
+      </div>
+    </div>
+
+    <div class="control-group">
+      <button onclick="testGetModelColor()">getModelColor()</button>
+      <span>Retorna std::vector&lt;double&gt;</span>
+      <div class="info-box" id="model-color-box" style="display: none;">
+        <div id="model-color-text"></div>
+      </div>
+    </div>
+
+    <div class="control-group">
+      <button onclick="testGetModelStats()">getModelStats()</button>
+      <span>Retorna std::map&lt;string, double&gt;</span>
+      <div class="info-box" id="stats-box" style="display: none;">
+        <div id="stats-text"></div>
+      </div>
+    </div>
+
+    <div class="control-group">
+      <button onclick="testGetPointArrayNames()">getPointArrayNames()</button>
+      <span>Retorna std::vector&lt;string&gt;</span>
+      <div class="info-box" id="arrays-box" style="display: none;">
+        <div id="arrays-text"></div>
+      </div>
+    </div>
   </div>
 
   <canvas id="canvas" tabindex="-1" onclick="canvas.focus()"></canvas>
@@ -295,6 +329,78 @@
         const info = Module.getModelInfo();
         document.getElementById('model-info-text').textContent = info;
         document.getElementById('model-info-box').style.display = 'block';
+      }
+    }
+
+    // ============ Funções de Teste std:: ============
+
+    function testGetBackgroundColor() {
+      if (typeof Module !== 'undefined' && Module.getBackgroundColor) {
+        const vec = Module.getBackgroundColor();
+        const r = vec.get(0).toFixed(3);
+        const g = vec.get(1).toFixed(3);
+        const b = vec.get(2).toFixed(3);
+        document.getElementById('bg-color-text').innerHTML = 
+          `<strong>std::vector&lt;double&gt;</strong><br>` +
+          `R: ${r}, G: ${g}, B: ${b}<br>` +
+          `size(): ${vec.size()}`;
+        document.getElementById('bg-color-box').style.display = 'block';
+        vec.delete(); // Liberar memória
+        console.log('✅ getBackgroundColor() funcionou!');
+      }
+    }
+
+    function testGetModelColor() {
+      if (typeof Module !== 'undefined' && Module.getModelColor) {
+        const vec = Module.getModelColor();
+        const r = vec.get(0).toFixed(3);
+        const g = vec.get(1).toFixed(3);
+        const b = vec.get(2).toFixed(3);
+        document.getElementById('model-color-text').innerHTML = 
+          `<strong>std::vector&lt;double&gt;</strong><br>` +
+          `R: ${r}, G: ${g}, B: ${b}<br>` +
+          `size(): ${vec.size()}`;
+        document.getElementById('model-color-box').style.display = 'block';
+        vec.delete();
+        console.log('✅ getModelColor() funcionou!');
+      }
+    }
+
+    function testGetModelStats() {
+      if (typeof Module !== 'undefined' && Module.getModelStats) {
+        const map = Module.getModelStats();
+        const keys = map.keys();
+        let html = '<strong>std::map&lt;string, double&gt;</strong><br>';
+        for (let i = 0; i < keys.size(); i++) {
+          const key = keys.get(i);
+          const value = map.get(key);
+          html += `${key}: ${value}<br>`;
+        }
+        document.getElementById('stats-text').innerHTML = html;
+        document.getElementById('stats-box').style.display = 'block';
+        keys.delete();
+        map.delete();
+        console.log('✅ getModelStats() funcionou!');
+      }
+    }
+
+    function testGetPointArrayNames() {
+      if (typeof Module !== 'undefined' && Module.getPointArrayNames) {
+        const vec = Module.getPointArrayNames();
+        let html = `<strong>std::vector&lt;string&gt;</strong><br>`;
+        html += `size(): ${vec.size()}<br>`;
+        if (vec.size() > 0) {
+          html += 'Arrays: ';
+          for (let i = 0; i < vec.size(); i++) {
+            html += vec.get(i) + (i < vec.size() - 1 ? ', ' : '');
+          }
+        } else {
+          html += '(nenhum array de pontos)';
+        }
+        document.getElementById('arrays-text').innerHTML = html;
+        document.getElementById('arrays-box').style.display = 'block';
+        vec.delete();
+        console.log('✅ getPointArrayNames() funcionou!');
       }
     }
   </script>

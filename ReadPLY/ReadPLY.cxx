@@ -2,6 +2,7 @@
 #include <vtkNamedColors.h>
 #include <vtkNew.h>
 #include <vtkPLYReader.h>
+#include <vtkPointData.h>
 #include <vtkPointGaussianMapper.h>
 #include <vtkPolyDataMapper.h>
 #include <vtkProperty.h>
@@ -9,7 +10,10 @@
 #include <vtkRenderWindowInteractor.h>
 #include <vtkRenderer.h>
 #include <emscripten/bind.h>
+
+#include <map>
 #include <string>
+#include <vector>
 
 namespace {
   vtkActor* actor = nullptr;
@@ -89,8 +93,63 @@ std::string getModelInfo()
   return "no model loaded";
 }
 
+std::vector<double> getBackgroundColor()
+{
+  std::vector<double> color(3, 0.0);
+  if (renderer) {
+    renderer->GetBackground(color.data());
+  }
+  return color;
+}
+
+std::vector<double> getModelColor()
+{
+  std::vector<double> color(3, 0.0);
+  if (actor) {
+    actor->GetProperty()->GetColor(color.data());
+  }
+  return color;
+}
+
+std::map<std::string, double> getModelStats()
+{
+  std::map<std::string, double> stats;
+  if (mapper && mapper->GetInput()) {
+    auto* polyData = mapper->GetInput();
+    stats["numPoints"] = static_cast<double>(polyData->GetNumberOfPoints());
+    stats["numCells"] = static_cast<double>(polyData->GetNumberOfCells());
+    stats["numArrays"] = static_cast<double>(polyData->GetPointData()->GetNumberOfArrays());
+    
+    double bounds[6];
+    polyData->GetBounds(bounds);
+    stats["minX"] = bounds[0];
+    stats["maxX"] = bounds[1];
+    stats["minY"] = bounds[2];
+    stats["maxY"] = bounds[3];
+    stats["minZ"] = bounds[4];
+    stats["maxZ"] = bounds[5];
+  }
+  return stats;
+}
+
+std::vector<std::string> getPointArrayNames()
+{
+  std::vector<std::string> names;
+  if (mapper && mapper->GetInput()) {
+    auto* pointData = mapper->GetInput()->GetPointData();
+    for (int i = 0; i < pointData->GetNumberOfArrays(); ++i) {
+      names.push_back(pointData->GetArrayName(i));
+    }
+  }
+  return names;
+}
+
 EMSCRIPTEN_BINDINGS(readply_module)
 {
+  emscripten::register_vector<double>("VectorDouble");
+  emscripten::register_vector<std::string>("VectorString");
+  emscripten::register_map<std::string, double>("MapStringDouble");
+
   emscripten::function("setPointSize", &setPointSize);
   emscripten::function("setScaleFactor", &setScaleFactor);
   emscripten::function("setBackgroundColor", &setBackgroundColor);
@@ -99,6 +158,11 @@ EMSCRIPTEN_BINDINGS(readply_module)
   emscripten::function("render", &render);
   emscripten::function("resetCamera", &resetCamera);
   emscripten::function("getModelInfo", &getModelInfo);
+
+  emscripten::function("getBackgroundColor", &getBackgroundColor);
+  emscripten::function("getModelColor", &getModelColor);
+  emscripten::function("getModelStats", &getModelStats);
+  emscripten::function("getPointArrayNames", &getPointArrayNames);
 }
 
 int main(int argc, char* argv[])

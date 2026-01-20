@@ -12,10 +12,10 @@
 
 #include <emscripten/bind.h>
 
+#include <array>
 #include <cstdlib>
 #include <iostream>
 #include <string>
-#include <array>
 
 namespace {
   vtkConeSource* coneSource = nullptr;
@@ -104,6 +104,12 @@ double getRadius() {
 }
 
 EMSCRIPTEN_BINDINGS(cone_module) {
+  emscripten::value_array<std::array<double, 3>>("Array3d")
+    .element(emscripten::index<0>())
+    .element(emscripten::index<1>())
+    .element(emscripten::index<2>())
+    ;
+
   emscripten::function("setConeResolution", &setConeResolution);
   emscripten::function("setConeHeight", &setConeHeight);
   emscripten::function("setConeRadius", &setConeRadius);
